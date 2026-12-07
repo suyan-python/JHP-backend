@@ -35,6 +35,9 @@ connectDB();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Render forwards requests through one proxy, which supplies the client IP.
+app.set("trust proxy", 1);
+
 // Middleware
 // Middleware
 app.use(
