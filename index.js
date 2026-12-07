@@ -42,6 +42,7 @@ const allowedOrigins = [
   "http://localhost:5173",
   "https://jewelhimalayanproducts.com",
   "https://www.jewelhimalayanproducts.com",
+    "https://localhost",
 ];
 
 const corsOptions = {
