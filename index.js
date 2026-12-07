@@ -22,6 +22,8 @@ import emailRouter from "./routes/emailRoutes.js";
 import wholesaleRoutes from "./routes/wholesaleRoutes.js";
 import esewaRoutes from "./routes/esewaRoutes.js";
 import newsletterRoutes from "./routes/newsletterRoutes.js";
+import adminAuthRoutes from "./routes/adminAuthRoutes.js";
+import { adminAuth } from "./middleware/adminAuth.js";
 
 // Initialize environment variables
 dotenv.config();
@@ -34,28 +36,50 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Middleware
-app.use(cors());
+// Middleware
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      const allowedOrigins = [
+        "http://localhost:5173",
+        "https://jewelhimalayanproducts.com/",
+      ];
+
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Not allowed by CORS"));
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
+
 app.use(express.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
-// API Routes
-app.get("/api/health", (req, res) => res.send("Backend Server Running ✅"));
+// Public routes
+app.get("/api/health", (req, res) => res.send("Backend Server Running"));
+
 app.use("/products", productRoutes);
 app.use("/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/emails", emailRouter);
 app.use("/api", wholesaleRoutes);
 app.use("/api/newsletter", newsletterRoutes);
-
 app.use("/api/payment", esewaRoutes);
 
-app.use("/api/admin", adminRoutes);
+// Public admin login
+app.use("/api/admin/auth", adminAuthRoutes);
+
+// Protected admin routes
+app.use("/api/admin", adminAuth, adminRoutes);
+app.use("/api/admin", adminAuth, aiRoutes);
 
 // app.post("/initiate-payment", EsewaInitiatePayment);
 // app.post("/payment-status", paymentStatus);
 // app.get("/api/esewa/success", EsewaSuccessCallback);
-
-app.use("/api/admin", aiRoutes);
 
 app.get("/", (req, res) => {
   res.send("API is working");

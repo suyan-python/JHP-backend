@@ -1,5 +1,6 @@
 import express from "express";
 import Newsletter from "../models/Newsletter.js";
+import { adminAuth } from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
@@ -40,7 +41,7 @@ router.post("/subscribe", async (req, res) => {
   }
 });
 
-router.get("/all", async (req, res) => {
+router.get("/all", adminAuth, async (req, res) => {
   try {
     const subscribers = await Newsletter.find().sort({ createdAt: -1 });
     res.json(subscribers);
