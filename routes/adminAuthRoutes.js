@@ -2,6 +2,7 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import rateLimit from "express-rate-limit";
+import { adminAuth } from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
@@ -77,6 +78,14 @@ router.post("/login", loginLimiter, async (req, res) => {
       message: "Login failed",
     });
   }
+});
+
+// Verify existing admin session
+router.get("/verify", adminAuth, (req, res) => {
+  return res.status(200).json({
+    authenticated: true,
+    message: "Admin session is valid",
+  });
 });
 
 export default router;

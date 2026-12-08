@@ -11,6 +11,7 @@ import { cartRoutes } from "./routes/cartRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
+import adminDeviceTokenRoutes from "./routes/adminDeviceToken.routes.js";
 
 // Payment Controllers
 // import {
@@ -42,7 +43,8 @@ const allowedOrigins = [
   "http://localhost:5173",
   "https://jewelhimalayanproducts.com",
   "https://www.jewelhimalayanproducts.com",
-    "https://localhost",
+  "https://localhost",
+  "http://localhost",
 ];
 
 const corsOptions = {
@@ -82,6 +84,7 @@ app.use("/api/admin/auth", adminAuthRoutes);
 // Protected admin routes
 app.use("/api/admin", adminAuth, adminRoutes);
 app.use("/api/admin", adminAuth, aiRoutes);
+app.use("/api/admin/devices", adminAuth, adminDeviceTokenRoutes);
 
 // app.post("/initiate-payment", EsewaInitiatePayment);
 // app.post("/payment-status", paymentStatus);
@@ -92,6 +95,6 @@ app.get("/", (req, res) => {
 });
 
 // Start the server
-app.listen(PORT, () => {
-  console.log(`🚀 Server running at http://localhost:${PORT}`);
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`🚀 Server running on port ${PORT}`);
 });
