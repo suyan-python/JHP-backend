@@ -1,5 +1,6 @@
 import Order from "../models/Order.js";
 import transporter from "../config/nodemailer.js";
+import { sendNewOrderNotification } from "../utils/sendNewOrderNotification.js";
 
 const parseNumber = (value) => {
   const numericValue = Number(value);
@@ -58,6 +59,11 @@ export const placeOrder = async (req, res) => {
 
     const newOrder = new Order(sanitizedOrderData);
     await newOrder.save();
+
+    // Send push notification to registered admin devices
+    sendNewOrderNotification(newOrder).catch((error) => {
+      console.error("Failed to trigger new order notification:", error);
+    });
 
     const {
       firstName,
