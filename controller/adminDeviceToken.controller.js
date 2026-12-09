@@ -1,5 +1,4 @@
 import AdminDeviceToken from "../models/AdminDeviceToken.js";
-import { firebaseMessaging } from "../config/firebaseAdmin.js";
 
 // Register or update an admin device's FCM token
 export const registerAdminDeviceToken = async (req, res) => {
@@ -41,53 +40,6 @@ export const registerAdminDeviceToken = async (req, res) => {
 
     return res.status(500).json({
       message: "Failed to register device.",
-    });
-  }
-};
-
-// Send a test push notification to registered admin devices
-export const sendTestNotification = async (req, res) => {
-  try {
-    const devices = await AdminDeviceToken.find({
-      isActive: true,
-    });
-
-    if (!devices.length) {
-      return res.status(404).json({
-        message: "No registered admin devices found.",
-      });
-    }
-
-    const tokens = devices.map((device) => device.token);
-
-    const result = await firebaseMessaging.sendEachForMulticast({
-      tokens,
-      notification: {
-        title: "JHP Admin Test",
-        body: "Your push notifications are working successfully!",
-      },
-      data: {
-        type: "TEST_NOTIFICATION",
-      },
-      android: {
-        priority: "high",
-        notification: {
-          channelId: "default",
-          sound: "default",
-        },
-      },
-    });
-
-    return res.status(200).json({
-      message: "Test notification sent.",
-      successCount: result.successCount,
-      failureCount: result.failureCount,
-    });
-  } catch (error) {
-    console.error("Test notification error:", error);
-
-    return res.status(500).json({
-      message: "Failed to send test notification.",
     });
   }
 };
