@@ -14,32 +14,45 @@ export const sendNewOrderNotification = async (order) => {
 
     const tokens = devices.map((device) => device.token);
 
+    const customerName = [order.firstName, order.lastName]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+
+    const items = (order.items || []).map((item) => ({
+      name: item.name || "Unnamed product",
+      quantity: Number(item.quantity) || 1,
+      grind:
+        item.grindOption || item.selectedGrind || item.grind || "Not specified",
+      price: Number(item.price) || 0,
+    }));
+
+    const total = Number(order.discountedTotal ?? order.total ?? 0);
+
     const message = {
       tokens,
-      notification: {
-        title: "New Order Received! 🛍️",
-        body: `A new order has been placed. Order #${String(order._id).slice(-6)}.`,
-      },
+
+      // Data-only message: Android will not automatically
+      // display the old system notification.
       data: {
         type: "NEW_ORDER",
         orderId: String(order._id),
+        customerName: customerName || "New customer",
+        items: JSON.stringify(items),
+        total: String(total),
       },
+
       android: {
         priority: "high",
-        notification: {
-          channelId: "default",
-          sound: "default",
-        },
       },
     };
 
     const response = await firebaseMessaging.sendEachForMulticast(message);
 
     console.log(
-      `Push notifications sent: ${response.successCount}, failed: ${response.failureCount}`,
+      `New order push sent: ${response.successCount}, failed: ${response.failureCount}`,
     );
 
-    // Remove tokens that Firebase confirms are no longer valid.
     const invalidTokens = response.responses
       .map((result, index) => {
         const code = result.error?.code;
