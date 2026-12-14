@@ -35,9 +35,9 @@ export const sendNewOrderNotification = async (order) => {
 
     const response = await firebaseMessaging.sendEachForMulticast(message);
 
-    console.log(
-      `Push notifications sent: ${response.successCount}, failed: ${response.failureCount}`,
-    );
+    // console.log(
+    //   `Push notifications sent: ${response.successCount}, failed: ${response.failureCount}`,
+    // );
 
     const invalidTokens = response.responses
       .map((result, index) => {

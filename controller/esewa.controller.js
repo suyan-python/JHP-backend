@@ -1,5 +1,6 @@
 import Order from "../models/Order.js";
 import { generateEsewaSignature } from "../utils/esewa.js";
+import { sendOrderConfirmationEmail } from "../utils/sendOrderConfirmationEmail.js";
 import { v4 as uuidv4 } from "uuid";
 
 // export const initiateEsewaPayment = async (req, res) => {
@@ -65,11 +66,14 @@ export const initiateEsewaPayment = async (req, res) => {
       firstName,
       lastName,
       phone,
+      email,
       total,
+      discountedTotal,
       finalTotal,
       items,
       shipping,
       location,
+      deliveryTime,
     } = req.body;
 
     const transaction_uuid = uuidv4();
@@ -82,7 +86,10 @@ export const initiateEsewaPayment = async (req, res) => {
       firstName,
       lastName,
       phone,
-      total: amount,
+      email,
+      deliveryTime,
+      total: total ?? amount,
+      discountedTotal,
       items,
       shipping,
       location,
@@ -134,9 +141,26 @@ export const esewaSuccess = async (req, res) => {
     }
 
     if (status === "COMPLETE") {
-      order.status = "paid";
-      order.transactionId = decoded.transaction_code;
-      await order.save();
+      if (order.status !== "paid") {
+        order.status = "paid";
+        order.transactionId = decoded.transaction_code;
+        await order.save();
+
+        if (order.email) {
+          try {
+            await sendOrderConfirmationEmail(order, { paymentConfirmed: true });
+          } catch (emailError) {
+            console.error(
+              "Failed to send eSewa order confirmation email:",
+              emailError,
+            );
+          }
+        } else {
+          console.warn(
+            `eSewa order ${order.orderId} has no customer email address`,
+          );
+        }
+      }
 
       return res.redirect(`${process.env.FRONTEND_URL}/payment-success`);
     }

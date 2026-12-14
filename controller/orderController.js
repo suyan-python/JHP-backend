@@ -1,6 +1,6 @@
 import Order from "../models/Order.js";
-import transporter from "../config/nodemailer.js";
 import { sendNewOrderNotification } from "../utils/sendNewOrderNotification.js";
+import { sendOrderConfirmationEmail } from "../utils/sendOrderConfirmationEmail.js";
 
 const parseNumber = (value) => {
   const numericValue = Number(value);
@@ -53,7 +53,11 @@ export const placeOrder = async (req, res) => {
       ...orderData,
       items: sanitizedItems,
       total: parseNumber(orderData.total),
-      discountedTotal: parseNumber(orderData.discountedTotal),
+      discountedTotal:
+        orderData.discountedTotal === undefined ||
+        orderData.discountedTotal === null
+          ? undefined
+          : parseNumber(orderData.discountedTotal),
       shipping: parseNumber(orderData.shipping),
     };
 
@@ -65,48 +69,21 @@ export const placeOrder = async (req, res) => {
       console.error("Failed to trigger new order notification:", error);
     });
 
-    const {
-      firstName,
-      lastName,
-      email,
-      phone,
-      location,
-      items,
-      total,
-      discountedTotal,
-      shipping,
-      deliveryTime,
-    } = sanitizedOrderData;
-
-    const finalTotal =
-      Number(discountedTotal || total || 0) + Number(shipping || 0);
-
-    const itemsHtml = items
-      .map((i) => {
-        const price = Number(i.price);
-        const quantity = Number(i.quantity);
-        const total = !isNaN(price * quantity)
-          ? (price * quantity).toFixed(2)
-          : "N/A";
-
-        const grindLabel = i.selectedGrind || i.grindOption || i.grind || "";
-        const sizeLabel = i.selectedSize ?? "";
-        const sizeText = sizeLabel
-          ? ` (${sizeLabel}${typeof sizeLabel === "number" ? "g" : ""})`
-          : "";
-        const grindText = grindLabel ? ` [Grind: ${grindLabel}]` : "";
-
-        return `<li>${i.name} × ${quantity}${sizeText}${grindText} — NRs. ${total}</li>`;
-      })
-      .join("");
-
-    const discountAmount =
-      total && finalTotal
-        ? (Number(total) - Number(finalTotal)).toFixed(2)
-        : null;
+    let confirmationEmailSent = false;
+    if (newOrder.email) {
+      try {
+        await sendOrderConfirmationEmail(newOrder);
+        confirmationEmailSent = true;
+      } catch (emailError) {
+        console.error("Failed to send order confirmation email:", emailError);
+      }
+    } else {
+      console.warn(`Order ${newOrder._id} has no customer email address`);
+    }
 
     res.status(201).json({
-      message: "Order placed and confirmation email sent successfully.",
+      message: "Order placed successfully.",
+      confirmationEmailSent,
     });
   } catch (error) {
     console.error("Order placement failed:", error);
